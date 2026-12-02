@@ -79,6 +79,8 @@ public class DemoKanban implements CommandLineRunner {
             System.out.println("Refusé : " + e.getMessage());
         }
 
+        demontrerModification();
+
         afficherProjets();
 
         System.out.println("\n--- Statistiques ---");
@@ -140,6 +142,39 @@ public class DemoKanban implements CommandLineRunner {
             projetService.taches(p.getId()).forEach(t -> System.out.println("  " + t));
         }
     }
+
+
+    private void demontrerModification() {
+        System.out.println("\n--- Modifier une tâche ---");
+        tacheService.lister().stream()
+                .filter(t -> t.getTitre().equals(TITRE_TACHE_MODIFIEE))
+                .findFirst()
+                .ifPresentOrElse(t -> {
+                    System.out.println("Avant : " + detail(t));
+                    Tache modifiee = tacheService.modifier(t.getId(), null,
+                            "Lancement, console H2, schéma des tables", null,
+                            LocalDate.now().plusDays(5));
+                    System.out.println("Après : " + detail(modifiee));
+
+                    try {
+                        tacheService.modifier(t.getId(), " ", null, null, null);
+                    } catch (IllegalArgumentException e) {
+                        System.out.println("Refusé : " + e.getMessage());
+                    }
+                }, () -> System.out.println("Tâche « " + TITRE_TACHE_MODIFIEE + " » introuvable"));
+
+        try {
+            tacheService.modifier(999L, "Titre", "Description", Priorite.BASSE, LocalDate.now());
+        } catch (KanbanException e) {
+            System.out.println("Refusé : " + e.getMessage());
+        }
+    }
+
+    private static String detail(Tache t) {
+        return t + " | description : " + t.getDescription() + " | échéance : " + t.getEcheance();
+    }
+
+    private static final String TITRE_TACHE_MODIFIEE = "Écrire le README";
 
     private static final Set<String> TITRES_PROJET_DEMO =
             Set.of("Maquetter l'écran d'accueil", "Écrire le README");

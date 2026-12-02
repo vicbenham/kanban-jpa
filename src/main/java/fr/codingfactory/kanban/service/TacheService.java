@@ -65,6 +65,15 @@ public class TacheService {
         taches.deleteById(id);
     }
 
+    public Tache modifier(Long id, String titre, String description, Priorite priorite, LocalDate echeance) {
+        Tache t = trouver(id);
+        if (titre != null) t.setTitre(titre);
+        if (description != null) t.setDescription(description);
+        if (priorite != null) t.setPriorite(priorite);
+        if (echeance != null) t.setEcheance(echeance);
+        return taches.save(t);
+    }
+
     public List<Tache> assigneesA(Long utilisateurId) {
         utilisateurs.trouver(utilisateurId);
         return taches.findByAssigneId(utilisateurId).stream().sorted().toList();
