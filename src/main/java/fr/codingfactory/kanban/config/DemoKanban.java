@@ -13,6 +13,11 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 
+/**
+ * Scénario de démonstration, exécuté une fois après le démarrage.
+ * C'est le "main" de notre application console.
+ */
+@Component
 public class DemoKanban implements CommandLineRunner {
 
     private final TacheService tacheService;
