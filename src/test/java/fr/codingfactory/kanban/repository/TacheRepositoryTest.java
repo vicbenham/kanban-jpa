@@ -4,11 +4,14 @@ import fr.codingfactory.kanban.model.Priorite;
 import fr.codingfactory.kanban.model.Statut;
 import fr.codingfactory.kanban.model.Tache;
 import fr.codingfactory.kanban.model.Utilisateur;
+import fr.codingfactory.kanban.service.TriTaches;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -108,6 +111,23 @@ class TacheRepositoryTest {
     void countByAssigneIdAndStatutCompteLesTachesEnCoursDeLaPersonne() {
         assertThat(taches.countByAssigneIdAndStatut(bob.getId(), Statut.EN_COURS)).isEqualTo(1);
         assertThat(taches.countByAssigneIdAndStatut(alice.getId(), Statut.EN_COURS)).isZero();
+    }
+
+    @Test
+    void trierParEcheanceMetLesTachesSansEcheanceALaFin() {
+        assertThat(titres(taches.findAll(TriTaches.ECHEANCE.getSort())))
+                .containsExactly(maquette.getTitre(), base.getTitre(), readme.getTitre());
+    }
+
+    @Test
+    void paginerDecoupeLaListeTriee() {
+        Page<Tache> premiere = taches.findAll(PageRequest.of(0, 2, TriTaches.TITRE.getSort()));
+        Page<Tache> seconde = taches.findAll(PageRequest.of(1, 2, TriTaches.TITRE.getSort()));
+
+        assertThat(premiere.getTotalElements()).isEqualTo(3);
+        assertThat(premiere.getTotalPages()).isEqualTo(2);
+        assertThat(titres(premiere.getContent())).containsExactly(base.getTitre(), maquette.getTitre());
+        assertThat(titres(seconde.getContent())).containsExactly(readme.getTitre());
     }
 
     @Test

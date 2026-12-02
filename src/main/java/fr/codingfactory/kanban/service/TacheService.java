@@ -10,6 +10,8 @@ import fr.codingfactory.kanban.model.Utilisateur;
 import fr.codingfactory.kanban.repository.ChangementStatutRepository;
 import fr.codingfactory.kanban.repository.TacheRepository;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +39,14 @@ public class TacheService {
 
     public List<Tache> lister() {
         return taches.findAll().stream().sorted().toList();
+    }
+
+    public List<Tache> lister(TriTaches tri) {
+        return taches.findAll(tri.getSort());
+    }
+
+    public Page<Tache> page(int numero, int taille, TriTaches tri) {
+        return taches.findAll(PageRequest.of(numero, taille, tri.getSort()));
     }
 
     public List<Tache> parStatut(Statut statut) {

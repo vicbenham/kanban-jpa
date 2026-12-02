@@ -10,9 +10,11 @@ import fr.codingfactory.kanban.service.ProjetService;
 import fr.codingfactory.kanban.service.CommentaireService;
 import fr.codingfactory.kanban.service.StatistiquesService;
 import fr.codingfactory.kanban.service.TacheService;
+import fr.codingfactory.kanban.service.TriTaches;
 import fr.codingfactory.kanban.service.UtilisateurService;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
@@ -93,6 +95,7 @@ public class DemoKanban implements CommandLineRunner {
         demontrerModification();
 
         afficherProjets();
+        afficherTriEtPagination();
 
         demontrerUtilisateurs();
         demontrerErreursMetier();
@@ -250,6 +253,26 @@ public class DemoKanban implements CommandLineRunner {
                 + " tâche(s) en base (" + avant + " avant)");
         essayer("Tâches du projet supprimé", () -> projetService.taches(temporaire.getId()));
     }
+
+    private void afficherTriEtPagination() {
+        System.out.println("\n--- Tâches triées par échéance ---");
+        tacheService.lister(TriTaches.ECHEANCE).forEach(t ->
+                System.out.println(t + " échéance " + t.getEcheance()));
+
+        System.out.println("\n--- Tâches par pages de " + TAILLE_PAGE + ", triées par titre ---");
+        Page<Tache> page = tacheService.page(0, TAILLE_PAGE, TriTaches.TITRE);
+        while (true) {
+            System.out.println("Page " + (page.getNumber() + 1) + "/" + page.getTotalPages()
+                    + " (" + page.getTotalElements() + " tâches)");
+            page.forEach(t -> System.out.println("  " + t));
+            if (!page.hasNext()) {
+                break;
+            }
+            page = tacheService.page(page.getNumber() + 1, TAILLE_PAGE, TriTaches.TITRE);
+        }
+    }
+
+    private static final int TAILLE_PAGE = 2;
 
     private void demontrerLimiteWip() {
         System.out.println("\n--- Limite de tâches en cours par personne ---");
