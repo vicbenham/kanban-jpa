@@ -6,6 +6,7 @@ import fr.codingfactory.kanban.model.Utilisateur;
 import fr.codingfactory.kanban.repository.CommentaireRepository;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 
 @Service
 public class CommentaireService {
@@ -25,5 +26,10 @@ public class CommentaireService {
         Utilisateur utilisateur = utilisateurs.trouver(utilisateurId);
         Tache tache = taches.trouver(tacheId);
         return commentaires.save(new Commentaire(texte, utilisateur, tache));
+    }
+
+    public List<Commentaire> lister(Long tacheId) {
+        taches.trouver(tacheId);
+        return commentaires.findByTacheIdOrderByDateCreationAsc(tacheId);
     }
 }

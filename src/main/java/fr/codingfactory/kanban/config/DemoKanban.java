@@ -50,61 +50,103 @@ public class DemoKanban implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        System.out.println();
-        System.out.println("=== Au démarrage : " + tacheService.compter() + " tâche(s) enregistrée(s) ===");
-
+        titre("US-1 : Persistance");
+        System.out.println("Au démarrage : " + tacheService.compter() + " tâche(s) enregistrée(s)");
         if (utilisateurService.compter() == 0) {
             creerDonneesDeDemo();
         }
-
         testerPersistanceDuStatut();
-
         System.out.println("\n--- Toutes les tâches ---");
         tacheService.lister().forEach(System.out::println);
 
-        System.out.println("\n--- Tâches EN_COURS ---");
+        titre("US-2 : Gérer les tâches");
+        demontrerModification();
+        demontrerTransitionInterdite();
+        demontrerErreursMetier();
+
+        titre("US-3 : Utilisateurs");
+        demontrerUtilisateurs();
+
+        titre("US-4 : Recherche");
+        demontrerRecherche();
+
+        titre("US-5 : Projets");
+        afficherProjets();
+        demontrerSuppressionProjet();
+
+        titre("US-6 : Commentaires");
+        demontrerCommentaires();
+
+        titre("US-7 : Menu console");
+        System.out.println("Lancer avec --kanban.mode=menu pour piloter le Kanban au clavier.");
+
+        titre("US-8 : Historique des statuts");
+        preparerDemoHistorique();
+        afficherHistoriques();
+
+        titre("US-9 : Statistiques");
+        afficherStatistiques();
+
+        titre("US-10 : Limite de tâches en cours");
+        demontrerLimiteWip();
+
+        titre("US-11 : Tri et pagination");
+        afficherTriEtPagination();
+        System.out.println();
+    }
+
+    private static void titre(String texte) {
+        System.out.println("\n===== " + texte + " =====");
+    }
+
+    private void demontrerRecherche() {
+        System.out.println("--- Tâches EN_COURS ---");
         tacheService.parStatut(Statut.EN_COURS).forEach(System.out::println);
 
         System.out.println("\n--- Tâches d'Alice ---");
-        utilisateurService.lister().stream()
-                .filter(utilisateur -> utilisateur.getNom().equalsIgnoreCase("Alice"))
-                .findFirst()
-                .ifPresent(alice -> tacheService.assigneesA(alice.getId()).forEach(System.out::println));
+        tacheService.assigneesA(trouverUtilisateur("Alice").getId()).forEach(System.out::println);
 
-        System.out.println("\n--- Recherche : tâche priorité CRITIQUE contenant « créer » avec l'étiquette back assignée à Bob ---");
-        utilisateurService.lister().stream()
-                .filter(utilisateur -> utilisateur.getNom().equalsIgnoreCase("Bob"))
-                .findFirst()
-                .ifPresent(bob -> tacheService.rechercher(
-                        null, Priorite.CRITIQUE, bob.getId(), "créer", "back"
-                ).forEach(System.out::println));
+        System.out.println("\n--- Recherche : priorité CRITIQUE, « créer », étiquette back, assignée à Bob ---");
+        tacheService.rechercher(null, Priorite.CRITIQUE, trouverUtilisateur("Bob").getId(), "créer", "back")
+                .forEach(System.out::println);
 
         System.out.println("\n--- Recherche par titre et étiquette ---");
         tacheService.rechercher(null, null, null, "README", "DOC").forEach(System.out::println);
-
-        preparerDemoHistorique();
-        System.out.println("\n--- Une transition interdite ---");
-        Tache derniere = tacheService.lister().get(tacheService.lister().size() - 1);
-        try {
-            tacheService.changerStatut(derniere.getId(), Statut.TERMINEE);
-        } catch (KanbanException e) {
-            System.out.println("Refusé : " + e.getMessage());
-        }
-
-        afficherHistoriques();
-        demontrerModification();
-
-        afficherProjets();
-        afficherTriEtPagination();
-
-        demontrerUtilisateurs();
-        demontrerErreursMetier();
-        demontrerLimiteWip();
-        demontrerSuppressionProjet();
-
-        afficherStatistiques();
-        System.out.println();
     }
+
+    private void demontrerTransitionInterdite() {
+        System.out.println("\n--- Une transition interdite ---");
+        tacheService.parStatut(Statut.A_FAIRE).stream()
+                .findFirst()
+                .ifPresent(t -> essayer(t + " -> TERMINEE",
+                        () -> tacheService.changerStatut(t.getId(), Statut.TERMINEE)));
+    }
+
+    private void demontrerCommentaires() {
+        Tache base = tacheService.lister().stream()
+                .filter(t -> t.getTitre().equals(TITRE_TACHE_COMMENTEE))
+                .findFirst()
+                .orElseThrow();
+        if (commentaireService.lister(base.getId()).isEmpty()) {
+            commentaireService.ajouterCommentaire("Schéma validé, je crée les tables",
+                    trouverUtilisateur("Bob").getId(), base.getId());
+            commentaireService.ajouterCommentaire("Pense à la contrainte d'unicité sur l'email",
+                    trouverUtilisateur("Alice").getId(), base.getId());
+        }
+        System.out.println(base);
+        commentaireService.lister(base.getId()).forEach(c -> System.out.println("  " + c));
+        essayer("Commentaire vide",
+                () -> commentaireService.ajouterCommentaire(" ", trouverUtilisateur("Bob").getId(), base.getId()));
+    }
+
+    private Utilisateur trouverUtilisateur(String nom) {
+        return utilisateurService.lister().stream()
+                .filter(u -> u.getNom().equalsIgnoreCase(nom))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private static final String TITRE_TACHE_COMMENTEE = "Créer la base de données";
 
     /**
      * US-9 : statistiques calculées par la base (group by / count en JPQL,
@@ -112,7 +154,7 @@ public class DemoKanban implements CommandLineRunner {
      * future, car les échéances de démo sont dans les prochains jours.
      */
     private void afficherStatistiques() {
-        System.out.println("\n--- Statistiques (calculées par la base) ---");
+        System.out.println("--- Statistiques (calculées par la base) ---");
         System.out.println("Par statut : " + statistiquesService.nombreParStatut());
         System.out.println("Avancement : " + Math.round(statistiquesService.tauxAvancement()) + " %");
 
@@ -167,7 +209,7 @@ public class DemoKanban implements CommandLineRunner {
      * aux lancements suivants. Les tâches sont lues par findByProjetId.
      */
     private void afficherProjets() {
-        System.out.println("\n--- Projets ---");
+        System.out.println("--- Projets ---");
         if (projetService.lister().isEmpty()) {
             Projet site = projetService.creer("Site web");
             tacheService.lister().stream()
@@ -182,7 +224,7 @@ public class DemoKanban implements CommandLineRunner {
 
 
     private void demontrerModification() {
-        System.out.println("\n--- Modifier une tâche ---");
+        System.out.println("--- Modifier une tâche ---");
         tacheService.lister().stream()
                 .filter(t -> t.getTitre().equals(TITRE_TACHE_MODIFIEE))
                 .findFirst()
@@ -209,7 +251,7 @@ public class DemoKanban implements CommandLineRunner {
 
     /** US-3 : lister les utilisateurs, et les refus à la création. */
     private void demontrerUtilisateurs() {
-        System.out.println("\n--- Utilisateurs ---");
+        System.out.println("--- Utilisateurs ---");
         utilisateurService.lister().forEach(u ->
                 System.out.println("#" + u.getId() + " " + u.getNom() + " <" + u.getEmail() + ">"));
 
@@ -255,7 +297,7 @@ public class DemoKanban implements CommandLineRunner {
     }
 
     private void afficherTriEtPagination() {
-        System.out.println("\n--- Tâches triées par échéance ---");
+        System.out.println("--- Tâches triées par échéance ---");
         tacheService.lister(TriTaches.ECHEANCE).forEach(t ->
                 System.out.println(t + " échéance " + t.getEcheance()));
 
@@ -275,11 +317,8 @@ public class DemoKanban implements CommandLineRunner {
     private static final int TAILLE_PAGE = 2;
 
     private void demontrerLimiteWip() {
-        System.out.println("\n--- Limite de tâches en cours par personne ---");
-        Utilisateur bob = utilisateurService.lister().stream()
-                .filter(u -> u.getNom().equals("Bob"))
-                .findFirst()
-                .orElseThrow();
+        System.out.println("--- Limite de tâches en cours par personne ---");
+        Utilisateur bob = trouverUtilisateur("Bob");
         System.out.println(bob.getNom() + " : " + tacheService.parStatut(Statut.EN_COURS).stream()
                 .filter(t -> bob.equals(t.getAssigne())).count() + " tâche(s) en cours");
 
@@ -316,7 +355,7 @@ public class DemoKanban implements CommandLineRunner {
     private static final String TITRE_TACHE_MODIFIEE = "Écrire le README";
 
     private void afficherHistoriques() {
-        System.out.println("\n--- Historique des changements de statut ---");
+        System.out.println("--- Historique des changements de statut ---");
         for (Tache tache : tacheService.lister()) {
             System.out.println(tache);
             var historique = tacheService.historique(tache.getId());
