@@ -36,3 +36,15 @@ Le scénario de DemoKanban s'affiche dans la console. Les données sont stockée
 dans une base H2 fichier (`data/kanban.mv.db`) : au deuxième lancement, la
 console affiche « Au démarrage : 3 tâche(s) enregistrée(s) ».
 Pour repartir d'une base neuve : arrêter l'application et supprimer `data/`.
+
+## Lancer avec PostgreSQL (Docker)
+
+H2 reste la base par défaut. Le profil `postgres` bascule sur un PostgreSQL lancé
+par Docker (`docker-compose.yml`, exposé sur le port 5433 pour ne pas gêner un
+PostgreSQL déjà installé sur le poste) :
+
+    docker compose up -d
+    mvn spring-boot:run -Dspring-boot.run.arguments=--spring.profiles.active=postgres
+
+Les tables sont créées au premier lancement (`ddl-auto=update`). Pour repartir
+d'une base vide : `docker compose down -v`.
