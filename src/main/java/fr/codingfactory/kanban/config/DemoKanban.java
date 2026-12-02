@@ -37,6 +37,8 @@ public class DemoKanban implements CommandLineRunner {
             creerDonneesDeDemo();
         }
 
+        testerPersistanceDuStatut();
+
         System.out.println("\n--- Toutes les tâches ---");
         tacheService.lister().forEach(System.out::println);
 
@@ -75,4 +77,23 @@ public class DemoKanban implements CommandLineRunner {
         tacheService.assigner(t2.getId(), bob.getId());
         tacheService.changerStatut(t2.getId(), Statut.EN_COURS);
     }
+
+
+    private void testerPersistanceDuStatut() {
+        System.out.println("[ Test de persistance du statut ]");
+        tacheService.lister().stream()
+                .filter(t -> t.getTitre().equals(TITRE_TEST_PERSISTANCE))
+                .findFirst()
+                .ifPresentOrElse(t -> {
+                    if (t.getStatut() == Statut.A_FAIRE) {
+                        tacheService.changerStatut(t.getId(), Statut.EN_COURS);
+                        System.out.println("#" + t.getId() + " passe EN_COURS : relancez pour vérifier.");
+                    } else {
+                        System.out.println("#" + t.getId() + " relue depuis la base : " + t.getStatut()
+                                + (t.getStatut() == Statut.EN_COURS ? " -> statut conservé" : ""));
+                    }
+                }, () -> System.out.println("Tâche « " + TITRE_TEST_PERSISTANCE + " » introuvable"));
+    }
+
+    private static final String TITRE_TEST_PERSISTANCE = "Maquetter l'écran d'accueil";
 }
