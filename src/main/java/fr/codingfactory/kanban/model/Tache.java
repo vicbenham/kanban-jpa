@@ -53,6 +53,8 @@ public class Tache implements Comparable<Tache> {
     @ManyToOne
     @JoinColumn(name = "projet_id")
     private Projet projet;
+    @OneToMany(mappedBy = "tache", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<Commentaire> commentaires = new HashSet<>();
 
     protected Tache() {
     }
