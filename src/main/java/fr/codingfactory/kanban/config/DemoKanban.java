@@ -8,7 +8,7 @@ import fr.codingfactory.kanban.model.Tache;
 import fr.codingfactory.kanban.model.Utilisateur;
 import fr.codingfactory.kanban.service.ProjetService;
 import fr.codingfactory.kanban.service.CommentaireService;
-import fr.codingfactory.kanban.service.Statistiques;
+import fr.codingfactory.kanban.service.StatistiquesService;
 import fr.codingfactory.kanban.service.TacheService;
 import fr.codingfactory.kanban.service.UtilisateurService;
 import org.springframework.boot.CommandLineRunner;
@@ -29,13 +29,16 @@ public class DemoKanban implements CommandLineRunner {
     private final UtilisateurService utilisateurService;
     private final ProjetService projetService;
     private final CommentaireService commentaireService;
+    private final StatistiquesService statistiquesService;
 
     public DemoKanban(TacheService tacheService, UtilisateurService utilisateurService,
-                      ProjetService projetService, CommentaireService commentaireService) {
+                      ProjetService projetService, CommentaireService commentaireService,
+                      StatistiquesService statistiquesService) {
         this.tacheService = tacheService;
         this.utilisateurService = utilisateurService;
         this.projetService = projetService;
         this.commentaireService = commentaireService;
+        this.statistiquesService = statistiquesService;
     }
 
     @Override
@@ -88,12 +91,30 @@ public class DemoKanban implements CommandLineRunner {
         demontrerErreursMetier();
         demontrerSuppressionProjet();
 
-        System.out.println("\n--- Statistiques ---");
-        Statistiques stats = tacheService.statistiques();
-        System.out.println("Par statut      : " + stats.nombreParStatutComplet());
-        System.out.println("Avancement      : " + Math.round(stats.tauxAvancement()) + " %");
-        System.out.println(stats.resumeParUtilisateur());
+        afficherStatistiques();
         System.out.println();
+    }
+
+    /**
+     * US-9 : statistiques calculées par la base (group by / count en JPQL,
+     * projection dans des records). Pour le retard, on simule aussi une date
+     * future, car les échéances de démo sont dans les prochains jours.
+     */
+    private void afficherStatistiques() {
+        System.out.println("\n--- Statistiques (calculées par la base) ---");
+        System.out.println("Par statut : " + statistiquesService.nombreParStatut());
+        System.out.println("Avancement : " + Math.round(statistiquesService.tauxAvancement()) + " %");
+
+        System.out.println("Charge par personne (tâches non terminées) :");
+        statistiquesService.chargeParUtilisateur().forEach(c ->
+                System.out.println("  " + c.nom() + " : " + c.nombreTaches()));
+
+        LocalDate aujourdhui = LocalDate.now();
+        LocalDate dansDixJours = aujourdhui.plusDays(10);
+        System.out.println("En retard aujourd'hui : " + statistiquesService.enRetard(aujourdhui).size() + " tâche(s)");
+        System.out.println("En retard au " + dansDixJours + " :");
+        statistiquesService.enRetard(dansDixJours).forEach(t ->
+                System.out.println("  " + t + " échéance " + t.getEcheance()));
     }
 
     private void creerDonneesDeDemo() {

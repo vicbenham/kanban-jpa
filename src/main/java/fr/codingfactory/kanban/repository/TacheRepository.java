@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.util.List;
 
 public interface TacheRepository extends JpaRepository<Tache, Long> {
@@ -33,4 +34,36 @@ public interface TacheRepository extends JpaRepository<Tache, Long> {
                            @Param("etiquette") String etiquette);
 
     List<Tache> findByProjetId(Long projetId);
+
+    // ---------- Statistiques calculées par la base (US-9) ----------
+
+    @Query("""
+            select new fr.codingfactory.kanban.repository.NombreParStatut(t.statut, count(t))
+            from Tache t
+            group by t.statut
+            """)
+    List<NombreParStatut> compterParStatut();
+
+    /**
+     * Tâches non terminées par personne. On part de Utilisateur avec un left join
+     * pour garder aussi les personnes sans aucune tâche (charge 0).
+     */
+    @Query("""
+            select new fr.codingfactory.kanban.repository.ChargeUtilisateur(u.nom, count(t))
+            from Utilisateur u
+            left join Tache t on t.assigne = u and t.statut <> :terminee
+            group by u.id, u.nom
+            order by count(t) desc, u.nom
+            """)
+    List<ChargeUtilisateur> chargeParUtilisateur(@Param("terminee") Statut terminee);
+
+    /** Échéance dépassée et tâche non terminée ; les tâches sans échéance sont exclues. */
+    @Query("""
+            select t from Tache t
+            where t.echeance < :aujourdhui
+              and t.statut <> :terminee
+            order by t.echeance
+            """)
+    List<Tache> enRetard(@Param("aujourdhui") LocalDate aujourdhui,
+                         @Param("terminee") Statut terminee);
 }
