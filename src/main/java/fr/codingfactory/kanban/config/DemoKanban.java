@@ -43,6 +43,12 @@ public class DemoKanban implements CommandLineRunner {
         System.out.println("\n--- Tâches EN_COURS ---");
         tacheService.parStatut(Statut.EN_COURS).forEach(System.out::println);
 
+        System.out.println("\n--- Tâches d'Alice ---");
+        utilisateurService.lister().stream()
+                .filter(utilisateur -> utilisateur.getNom().equalsIgnoreCase("Alice"))
+                .findFirst()
+                .ifPresent(alice -> tacheService.assigneesA(alice.getId()).forEach(System.out::println));
+
         System.out.println("\n--- Une transition interdite ---");
         Tache derniere = tacheService.lister().get(tacheService.lister().size() - 1);
         try {
