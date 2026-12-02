@@ -3,14 +3,34 @@
 Spring Boot 4.1 / Java 17. Ce projet contient le code du jour 1 (model,
 repository, exception, Statistiques), organisé en couches Spring :
 
-    config/       DemoKanban (scénario, données de démo créées si la base est vide)
-    service/      TacheService, UtilisateurService, Statistiques
+    config/       DemoKanban (scénario, données de démo créées si la base est vide),
+                  MenuKanban (menu console)
+    service/      TacheService, UtilisateurService, ProjetService, CommentaireService,
+                  StatistiquesService
     repository/   TacheRepository, UtilisateurRepository (Spring Data JPA)
     model/        entités Tache, Utilisateur ; enums Statut, Priorite
     exception/    exceptions métier
 
 ## Lancer
     mvn spring-boot:run      (ou ▶ sur KanbanApplication dans IntelliJ)
+
+Deux modes, choisis par la propriété `kanban.mode` (`application.properties`) :
+
+| Mode | Ce qui s'exécute |
+|---|---|
+| `demo` (par défaut) | le scénario `DemoKanban`, qui montre chaque user story |
+| `menu` | le menu console `MenuKanban` |
+
+Lancer le menu sans modifier la configuration :
+
+    mvn spring-boot:run -Dspring-boot.run.arguments=--kanban.mode=menu
+
+Dans IntelliJ : Run > Edit Configurations > Program arguments : `--kanban.mode=menu`.
+
+Le menu permet de lister, créer, faire avancer, assigner et rechercher des tâches
+(laisser un critère vide pour l'ignorer), puis de quitter avec `0`. Une erreur
+métier (transition interdite, id inconnu…) ou une saisie invalide affiche un
+message et le menu continue.
 
 Le scénario de DemoKanban s'affiche dans la console. Les données sont stockées
 dans une base H2 fichier (`data/kanban.mv.db`) : au deuxième lancement, la

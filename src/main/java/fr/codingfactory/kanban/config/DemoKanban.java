@@ -12,6 +12,7 @@ import fr.codingfactory.kanban.service.StatistiquesService;
 import fr.codingfactory.kanban.service.TacheService;
 import fr.codingfactory.kanban.service.UtilisateurService;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
@@ -21,8 +22,11 @@ import java.util.Set;
 /**
  * Scénario de démonstration, exécuté une fois après le démarrage.
  * C'est le "main" de notre application console.
+ * Mode par défaut : actif si kanban.mode vaut demo ou n'est pas renseigné
+ * (avec kanban.mode=menu, c'est MenuKanban qui s'exécute).
  */
 @Component
+@ConditionalOnProperty(name = "kanban.mode", havingValue = "demo", matchIfMissing = true)
 public class DemoKanban implements CommandLineRunner {
 
     private final TacheService tacheService;
