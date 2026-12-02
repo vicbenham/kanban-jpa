@@ -38,7 +38,7 @@ public interface TacheRepository extends JpaRepository<Tache, Long> {
     // ---------- Statistiques calculées par la base (US-9) ----------
 
     @Query("""
-            select NombreParStatut(t.statut, count(t))
+            select new fr.codingfactory.kanban.repository.NombreParStatut(t.statut, count(t))
             from Tache t
             group by t.statut
             """)
@@ -49,7 +49,7 @@ public interface TacheRepository extends JpaRepository<Tache, Long> {
      * pour garder aussi les personnes sans aucune tâche (charge 0).
      */
     @Query("""
-            select ChargeUtilisateur(u.nom, count(t))
+            select new fr.codingfactory.kanban.repository.ChargeUtilisateur(u.nom, count(t))
             from Utilisateur u
             left join Tache t on t.assigne = u and t.statut <> :terminee
             group by u.id, u.nom
