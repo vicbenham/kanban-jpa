@@ -12,4 +12,5 @@ public interface TacheRepository extends JpaRepository<Tache, Long> {
     List<Tache> findByAssigneId(Long utilisateurId);
     List<Tache> findByTitreContainingIgnoreCase(String mot);
     Long countByStatut(Statut statut);
+    List<Tache> findByProjetId(Long projetId);
 }

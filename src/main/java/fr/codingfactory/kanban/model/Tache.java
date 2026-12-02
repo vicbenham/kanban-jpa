@@ -50,6 +50,10 @@ public class Tache implements Comparable<Tache> {
     @Column(name = "etiquette")
     private Set<String> etiquettes = new HashSet<>();
 
+    @ManyToOne
+    @JoinColumn(name = "projet_id")
+    private Projet projet;
+
     protected Tache() {
     }
 
@@ -139,6 +143,12 @@ public class Tache implements Comparable<Tache> {
             throw new IllegalArgumentException("Le titre est obligatoire");
         }
         this.titre = titre;
+    }
+
+    public Projet getProjet() { return projet; }
+
+    public void setProjet(Projet projet) {
+        this.projet = projet;
     }
 
     public void setDescription(String description) { this.description = description; }
