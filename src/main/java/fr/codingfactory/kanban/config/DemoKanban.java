@@ -15,6 +15,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -82,6 +83,10 @@ public class DemoKanban implements CommandLineRunner {
         demontrerModification();
 
         afficherProjets();
+
+        demontrerUtilisateurs();
+        demontrerErreursMetier();
+        demontrerSuppressionProjet();
 
         System.out.println("\n--- Statistiques ---");
         Statistiques stats = tacheService.statistiques();
@@ -169,6 +174,65 @@ public class DemoKanban implements CommandLineRunner {
             System.out.println("Refusé : " + e.getMessage());
         }
     }
+
+    /** US-3 : lister les utilisateurs, et les refus à la création. */
+    private void demontrerUtilisateurs() {
+        System.out.println("\n--- Utilisateurs ---");
+        utilisateurService.lister().forEach(u ->
+                System.out.println("#" + u.getId() + " " + u.getNom() + " <" + u.getEmail() + ">"));
+
+        essayer("Email déjà utilisé (casse différente)",
+                () -> utilisateurService.creer("Alice bis", "ALICE@kanban.fr"));
+        essayer("Nom vide", () -> utilisateurService.creer(" ", "carole@kanban.fr"));
+        essayer("Email invalide", () -> utilisateurService.creer("Carole", "carole.kanban.fr"));
+    }
+
+    /** US-2 : une tâche ou un utilisateur inconnu lève une exception métier. */
+    private void demontrerErreursMetier() {
+        System.out.println("\n--- Tâche ou utilisateur inconnu ---");
+        Long uneTache = tacheService.lister().get(0).getId();
+        essayer("Tâche inconnue", () -> tacheService.trouver(ID_INCONNU));
+        essayer("Supprimer une tâche inconnue", () -> tacheService.supprimer(ID_INCONNU));
+        essayer("Assigner à un utilisateur inconnu", () -> tacheService.assigner(uneTache, ID_INCONNU));
+    }
+
+    /**
+     * US-2 et US-5 : supprimer une tâche, puis supprimer un projet supprime ses
+     * tâches. On travaille sur un projet temporaire pour garder les données de démo.
+     */
+    private void demontrerSuppressionProjet() {
+        System.out.println("\n--- Supprimer une tâche, puis un projet et ses tâches ---");
+        long avant = tacheService.compter();
+
+        Projet temporaire = projetService.creer("Projet temporaire");
+        for (String titre : List.of("Tâche temporaire 1", "Tâche temporaire 2", "Tâche temporaire 3")) {
+            Tache t = tacheService.creer(titre, null, Priorite.MOYENNE, null);
+            projetService.ajouterTache(temporaire.getId(), t.getId());
+        }
+        System.out.println(temporaire + " : " + projetService.taches(temporaire.getId()).size() + " tâche(s)");
+
+        Tache premiere = projetService.taches(temporaire.getId()).get(0);
+        tacheService.supprimer(premiere.getId());
+        System.out.println("Tâche #" + premiere.getId() + " supprimée -> "
+                + projetService.taches(temporaire.getId()).size() + " tâche(s) dans le projet");
+
+        projetService.supprimer(temporaire.getId());
+        System.out.println(temporaire + " supprimé -> " + tacheService.compter()
+                + " tâche(s) en base (" + avant + " avant)");
+        essayer("Tâches du projet supprimé", () -> projetService.taches(temporaire.getId()));
+    }
+
+    /** Exécute une action qui doit être refusée et affiche le message d'erreur. */
+    private static void essayer(String cas, Runnable action) {
+        try {
+            action.run();
+            System.out.println(cas + " : accepté (inattendu)");
+        } catch (KanbanException | IllegalArgumentException e) {
+            System.out.println(cas + " -> refusé : " + e.getMessage());
+        }
+    }
+
+    private static final Long ID_INCONNU = 999L;
 
     private static String detail(Tache t) {
         return t + " | description : " + t.getDescription() + " | échéance : " + t.getEcheance();
