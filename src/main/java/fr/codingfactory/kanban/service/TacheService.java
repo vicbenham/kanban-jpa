@@ -100,8 +100,4 @@ public class TacheService {
     public long compter() {
         return taches.count();
     }
-
-    public Statistiques statistiques() {
-        return new Statistiques(taches.findAll());
-    }
 }
