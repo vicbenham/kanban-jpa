@@ -1,12 +1,15 @@
 package fr.codingfactory.kanban.service;
 
 import fr.codingfactory.kanban.exception.TacheIntrouvableException;
+import fr.codingfactory.kanban.model.ChangementStatut;
 import fr.codingfactory.kanban.model.Priorite;
 import fr.codingfactory.kanban.model.Statut;
 import fr.codingfactory.kanban.model.Tache;
 import fr.codingfactory.kanban.model.Utilisateur;
+import fr.codingfactory.kanban.repository.ChangementStatutRepository;
 import fr.codingfactory.kanban.repository.TacheRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -18,10 +21,13 @@ public class TacheService {
 
     private final TacheRepository taches;
     private final UtilisateurService utilisateurs;
+    private final ChangementStatutRepository changementsStatut;
 
-    public TacheService(TacheRepository taches, UtilisateurService utilisateurs) {
+    public TacheService(TacheRepository taches, UtilisateurService utilisateurs,
+                        ChangementStatutRepository changementsStatut) {
         this.taches = taches;
         this.utilisateurs = utilisateurs;
+        this.changementsStatut = changementsStatut;
     }
 
     public List<Tache> lister() {
@@ -45,10 +51,14 @@ public class TacheService {
         return taches.save(t);
     }
 
+    @Transactional
     public Tache changerStatut(Long id, Statut nouveau) {
         Tache t = trouver(id);
+        Statut ancien = t.getStatut();
         t.changerStatut(nouveau);
-        return taches.save(t);
+        Tache sauvegardee = taches.save(t);
+        changementsStatut.save(new ChangementStatut(sauvegardee, ancien, nouveau));
+        return sauvegardee;
     }
 
     public Tache assigner(Long id, Long utilisateurId) {
@@ -58,10 +68,12 @@ public class TacheService {
         return taches.save(t);
     }
 
+    @Transactional
     public void supprimer(Long id) {
         if (!taches.existsById(id)) {
             throw new TacheIntrouvableException(id);
         }
+        changementsStatut.deleteByTacheId(id);
         taches.deleteById(id);
     }
 
@@ -79,6 +91,11 @@ public class TacheService {
         }
         return taches.rechercher(statut, priorite, assigneId, motNormalise, etiquetteNormalisee)
                 .stream().sorted().toList();
+    }
+
+    public List<ChangementStatut> historique(Long tacheId) {
+        trouver(tacheId);
+        return changementsStatut.findByTacheIdOrderByDateAsc(tacheId);
     }
 
     private String normaliser(String valeur) {
