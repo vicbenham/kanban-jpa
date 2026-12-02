@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 
 
 @Service
@@ -69,6 +70,23 @@ public class TacheService {
         return taches.findByAssigneId(utilisateurId).stream().sorted().toList();
     }
 
+    public List<Tache> rechercher(Statut statut, Priorite priorite, Long assigneId,
+                                  String mot, String etiquette) {
+        String motNormalise = normaliser(mot);
+        String etiquetteNormalisee = normaliser(etiquette);
+        if (etiquetteNormalisee != null) {
+            etiquetteNormalisee = etiquetteNormalisee.toLowerCase(Locale.ROOT);
+        }
+        return taches.rechercher(statut, priorite, assigneId, motNormalise, etiquetteNormalisee)
+                .stream().sorted().toList();
+    }
+
+    private String normaliser(String valeur) {
+        if (valeur == null || valeur.isBlank()) {
+            return null;
+        }
+        return valeur.trim();
+    }
 
     public long compter() {
         return taches.count();
