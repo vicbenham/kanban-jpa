@@ -3,7 +3,6 @@ package fr.codingfactory.kanban.model;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
-import java.util.Objects;
 
 @Entity
 public class Commentaire {
@@ -48,52 +47,36 @@ public class Commentaire {
         return id;
     }
 
-    public void setId(Long id) {
-        this.id = id;
-    }
-
     public String getTexte() {
         return texte;
-    }
-
-    public void setTexte(String texte) {
-        this.texte = texte;
     }
 
     public LocalDateTime getDateCreation() {
         return dateCreation;
     }
 
-    public void setDateCreation(LocalDateTime dateCreation) {
-        this.dateCreation = dateCreation;
-    }
-
     public Utilisateur getUtilisateur() {
         return utilisateur;
-    }
-
-    public void setUtilisateur(Utilisateur utilisateur) {
-        this.utilisateur = utilisateur;
     }
 
     public Tache getTache() {
         return tache;
     }
 
-    public void setTache(Tache tache) {
-        this.tache = tache;
-    }
-
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        Commentaire that = (Commentaire) o;
-        return Objects.equals(id, that.id);
+        if (!(o instanceof Commentaire autre)) return false;
+        return id != null && id.equals(autre.id);
     }
 
     @Override
     public int hashCode() {
-        return id == null ? Commentaire.class.hashCode() : Objects.hash(id, texte);
+        return getClass().hashCode();
+    }
+
+    @Override
+    public String toString() {
+        return utilisateur.getNom() + " le " + dateCreation + " : " + texte;
     }
 }

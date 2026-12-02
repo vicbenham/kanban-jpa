@@ -45,8 +45,6 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-h2console</artifactId>
         </dependency>
-
-        <!-- TP 2, partie 1 : ajouter ici les dépendances JPA, H2 et h2console -->
     </dependencies>
 
     <build>

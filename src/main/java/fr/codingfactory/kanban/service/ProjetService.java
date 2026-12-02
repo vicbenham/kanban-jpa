@@ -4,9 +4,11 @@ import fr.codingfactory.kanban.exception.ProjetIntrouvableException;
 import fr.codingfactory.kanban.exception.TacheIntrouvableException;
 import fr.codingfactory.kanban.model.Projet;
 import fr.codingfactory.kanban.model.Tache;
+import fr.codingfactory.kanban.repository.ChangementStatutRepository;
 import fr.codingfactory.kanban.repository.ProjetRepository;
 import fr.codingfactory.kanban.repository.TacheRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -15,10 +17,13 @@ public class ProjetService {
 
     private final ProjetRepository projets;
     private final TacheRepository taches;
+    private final ChangementStatutRepository changementsStatut;
 
-    public ProjetService(ProjetRepository projets, TacheRepository taches) {
+    public ProjetService(ProjetRepository projets, TacheRepository taches,
+                         ChangementStatutRepository changementsStatut) {
         this.projets = projets;
         this.taches = taches;
+        this.changementsStatut = changementsStatut;
     }
 
     public List<Projet> lister() {
@@ -47,10 +52,12 @@ public class ProjetService {
     }
 
     /** Supprime aussi les tâches du projet (cascade + orphanRemoval). */
+    @Transactional
     public void supprimer(Long projetId) {
         if (!projets.existsById(projetId)) {
             throw new ProjetIntrouvableException(projetId);
         }
+        changementsStatut.deleteByTacheProjetId(projetId);
         projets.deleteById(projetId);
     }
 }

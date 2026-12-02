@@ -10,4 +10,6 @@ public interface ChangementStatutRepository extends JpaRepository<ChangementStat
     List<ChangementStatut> findByTacheIdOrderByDateAsc(Long tacheId);
 
     void deleteByTacheId(Long tacheId);
+
+    void deleteByTacheProjetId(Long projetId);
 }
