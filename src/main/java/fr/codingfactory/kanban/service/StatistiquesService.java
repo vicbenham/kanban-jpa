@@ -47,11 +47,6 @@ public class StatistiquesService {
         return taches.chargeParUtilisateur(Statut.TERMINEE);
     }
 
-    public List<Tache> enRetard() {
-        return enRetard(LocalDate.now());
-    }
-
-    /** Variante qui fixe la date du jour (utile pour la démo et les tests). */
     public List<Tache> enRetard(LocalDate aujourdhui) {
         return taches.enRetard(aujourdhui, Statut.TERMINEE);
     }

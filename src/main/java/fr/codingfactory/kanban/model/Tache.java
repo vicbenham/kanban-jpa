@@ -10,7 +10,6 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.TreeSet;
 
-
 @Entity
 public class Tache implements Comparable<Tache> {
 
@@ -53,14 +52,11 @@ public class Tache implements Comparable<Tache> {
     @ManyToOne
     @JoinColumn(name = "projet_id")
     private Projet projet;
+
     @OneToMany(mappedBy = "tache", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<Commentaire> commentaires = new HashSet<>();
 
     protected Tache() {
-    }
-
-    public Tache(String titre, Priorite priorite) {
-        this(titre, "", priorite, null);
     }
 
     public Tache(String titre, String description,
@@ -87,7 +83,7 @@ public class Tache implements Comparable<Tache> {
      * Change le statut en respectant deux règles :
      * une tâche terminée ne revient pas « à faire »,
      * une tâche « à faire » ne peut pas être terminée directement.
-     * Une violation lève TransitionInvalideException (-> 409 dans l'API).
+     * Une violation lève TransitionInvalideException.
      */
     public void changerStatut(Statut nouveau) {
         if (nouveau == null) {
@@ -107,22 +103,6 @@ public class Tache implements Comparable<Tache> {
             throw new IllegalArgumentException("Étiquette vide");
         }
         etiquettes.add(etiquette.trim().toLowerCase());
-    }
-
-    /** En retard : échéance dépassée et tâche non terminée. */
-    public boolean estEnRetard() {
-        return estEnRetard(LocalDate.now());
-    }
-
-    /** Variante qui facilite les tests : on fixe la date du jour. */
-    public boolean estEnRetard(LocalDate aujourdhui) {
-        return echeance != null
-                && echeance.isBefore(aujourdhui)
-                && statut != Statut.TERMINEE;
-    }
-
-    public boolean estTerminee() {
-        return statut == Statut.TERMINEE;
     }
 
     // ---------- Getters / setters ----------
