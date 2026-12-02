@@ -12,11 +12,8 @@ import java.util.List;
 public interface TacheRepository extends JpaRepository<Tache, Long> {
 
     List<Tache> findByStatut(Statut statut);
-
     List<Tache> findByAssigneId(Long utilisateurId);
-
     List<Tache> findByTitreContainingIgnoreCase(String mot);
-
     Long countByStatut(Statut statut);
 
     @Query("""
