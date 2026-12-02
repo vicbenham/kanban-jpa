@@ -51,6 +51,17 @@ public class DemoKanban implements CommandLineRunner {
                 .findFirst()
                 .ifPresent(alice -> tacheService.assigneesA(alice.getId()).forEach(System.out::println));
 
+        System.out.println("\n--- Recherche : tâche priorité CRITIQUE contenant « créer » avec l'étiquette back assignée à Bob ---");
+        utilisateurService.lister().stream()
+                .filter(utilisateur -> utilisateur.getNom().equalsIgnoreCase("Bob"))
+                .findFirst()
+                .ifPresent(bob -> tacheService.rechercher(
+                        null, Priorite.CRITIQUE, bob.getId(), "créer", "back"
+                ).forEach(System.out::println));
+
+        System.out.println("\n--- Recherche par titre et étiquette ---");
+        tacheService.rechercher(null, null, null, "README", "DOC").forEach(System.out::println);
+
         System.out.println("\n--- Une transition interdite ---");
         Tache derniere = tacheService.lister().get(tacheService.lister().size() - 1);
         try {
