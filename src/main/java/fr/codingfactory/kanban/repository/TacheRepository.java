@@ -3,6 +3,10 @@ package fr.codingfactory.kanban.repository;
 import fr.codingfactory.kanban.model.Priorite;
 import fr.codingfactory.kanban.model.Statut;
 import fr.codingfactory.kanban.model.Tache;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -11,6 +15,18 @@ import java.time.LocalDate;
 import java.util.List;
 
 public interface TacheRepository extends JpaRepository<Tache, Long> {
+
+    @Override
+    @EntityGraph(attributePaths = {"assigne", "projet", "etiquettes"})
+    List<Tache> findAll();
+
+    @Override
+    @EntityGraph(attributePaths = {"assigne", "projet", "etiquettes"})
+    List<Tache> findAll(Sort sort);
+
+    @Override
+    @EntityGraph(attributePaths = {"assigne", "projet"})
+    Page<Tache> findAll(Pageable pageable);
 
     List<Tache> findByStatut(Statut statut);
     List<Tache> findByAssigneId(Long utilisateurId);

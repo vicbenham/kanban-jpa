@@ -48,3 +48,27 @@ PostgreSQL déjà installé sur le poste) :
 
 Les tables sont créées au premier lancement (`ddl-auto=update`). Pour repartir
 d'une base vide : `docker compose down -v`.
+
+## Problème N+1 et @EntityGraph
+
+Une tâche est liée à une personne (`assigne`), un projet et des étiquettes, tous
+chargés avec la tâche. Avec un simple `findAll()`, Hibernate lance une requête
+pour les tâches, puis une requête par personne, par projet et par liste
+d'étiquettes : c'est le problème N+1.
+
+Mesure dans `ChargementTachesTest` (statistiques Hibernate, 6 tâches assignées à
+6 personnes différentes) :
+
+| Chargement | Avant | Après |
+|---|---|---|
+| `findAll()` / `findAll(Sort)` | 14 requêtes | 1 requête |
+| `findAll(Pageable)`, page de 4 | 11 requêtes | 3 requêtes |
+
+Correction dans `TacheRepository` : `@EntityGraph(attributePaths = {"assigne",
+"projet", "etiquettes"})` sur `findAll()` et `findAll(Sort)` charge tout avec des
+jointures en une seule requête. Pour la pagination, on ne joint pas les étiquettes
+(une jointure sur une collection obligerait Hibernate à paginer en mémoire) : la
+page charge `assigne` et `projet` par jointure, puis `@BatchSize` sur les
+étiquettes les récupère pour toute la page en une requête.
+
+Pour voir les requêtes : `mvn spring-boot:run -Dspring-boot.run.arguments=--spring.profiles.active=sql`.

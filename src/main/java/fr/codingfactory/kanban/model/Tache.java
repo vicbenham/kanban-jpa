@@ -2,6 +2,7 @@ package fr.codingfactory.kanban.model;
 
 import fr.codingfactory.kanban.exception.TransitionInvalideException;
 import jakarta.persistence.*;
+import org.hibernate.annotations.BatchSize;
 
 import java.time.LocalDate;
 import java.util.Collections;
@@ -45,6 +46,7 @@ public class Tache implements Comparable<Tache> {
     private Utilisateur assigne;         // peut être null
 
     @ElementCollection(fetch = FetchType.EAGER)
+    @BatchSize(size = 50)
     @CollectionTable(name = "tache_etiquettes", joinColumns = @JoinColumn(name = "tache_id"))
     @Column(name = "etiquette")
     private Set<String> etiquettes = new HashSet<>();
