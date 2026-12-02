@@ -1,5 +1,6 @@
 package fr.codingfactory.kanban.service;
 
+import fr.codingfactory.kanban.exception.LimiteWipDepasseeException;
 import fr.codingfactory.kanban.exception.TacheIntrouvableException;
 import fr.codingfactory.kanban.model.ChangementStatut;
 import fr.codingfactory.kanban.model.Priorite;
@@ -8,6 +9,7 @@ import fr.codingfactory.kanban.model.Tache;
 import fr.codingfactory.kanban.model.Utilisateur;
 import fr.codingfactory.kanban.repository.ChangementStatutRepository;
 import fr.codingfactory.kanban.repository.TacheRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,12 +24,15 @@ public class TacheService {
     private final TacheRepository taches;
     private final UtilisateurService utilisateurs;
     private final ChangementStatutRepository changementsStatut;
+    private final int limiteWip;
 
     public TacheService(TacheRepository taches, UtilisateurService utilisateurs,
-                        ChangementStatutRepository changementsStatut) {
+                        ChangementStatutRepository changementsStatut,
+                        @Value("${kanban.wip-max}") int limiteWip) {
         this.taches = taches;
         this.utilisateurs = utilisateurs;
         this.changementsStatut = changementsStatut;
+        this.limiteWip = limiteWip;
     }
 
     public List<Tache> lister() {
@@ -55,6 +60,9 @@ public class TacheService {
     public Tache changerStatut(Long id, Statut nouveau) {
         Tache t = trouver(id);
         Statut ancien = t.getStatut();
+        if (nouveau == Statut.EN_COURS && ancien != Statut.EN_COURS && t.getAssigne() != null) {
+            verifierLimiteWip(t.getAssigne());
+        }
         t.changerStatut(nouveau);
         Tache sauvegardee = taches.save(t);
         changementsStatut.save(new ChangementStatut(sauvegardee, ancien, nouveau));
@@ -64,8 +72,17 @@ public class TacheService {
     public Tache assigner(Long id, Long utilisateurId) {
         Tache t = trouver(id);
         Utilisateur u = utilisateurs.trouver(utilisateurId);
+        if (t.getStatut() == Statut.EN_COURS && !u.equals(t.getAssigne())) {
+            verifierLimiteWip(u);
+        }
         t.assigner(u);
         return taches.save(t);
+    }
+
+    private void verifierLimiteWip(Utilisateur u) {
+        if (taches.countByAssigneIdAndStatut(u.getId(), Statut.EN_COURS) >= limiteWip) {
+            throw new LimiteWipDepasseeException(u.getNom(), limiteWip);
+        }
     }
 
     @Transactional

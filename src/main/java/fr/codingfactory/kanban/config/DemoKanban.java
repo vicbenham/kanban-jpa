@@ -16,6 +16,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -95,6 +96,7 @@ public class DemoKanban implements CommandLineRunner {
 
         demontrerUtilisateurs();
         demontrerErreursMetier();
+        demontrerLimiteWip();
         demontrerSuppressionProjet();
 
         afficherStatistiques();
@@ -247,6 +249,29 @@ public class DemoKanban implements CommandLineRunner {
         System.out.println(temporaire + " supprimé -> " + tacheService.compter()
                 + " tâche(s) en base (" + avant + " avant)");
         essayer("Tâches du projet supprimé", () -> projetService.taches(temporaire.getId()));
+    }
+
+    private void demontrerLimiteWip() {
+        System.out.println("\n--- Limite de tâches en cours par personne ---");
+        Utilisateur bob = utilisateurService.lister().stream()
+                .filter(u -> u.getNom().equals("Bob"))
+                .findFirst()
+                .orElseThrow();
+        System.out.println(bob.getNom() + " : " + tacheService.parStatut(Statut.EN_COURS).stream()
+                .filter(t -> bob.equals(t.getAssigne())).count() + " tâche(s) en cours");
+
+        List<Tache> temporaires = new ArrayList<>();
+        for (String titre : List.of("Corriger un bug", "Relire une pull request")) {
+            Tache t = tacheService.creer(titre, null, Priorite.MOYENNE, null);
+            tacheService.assigner(t.getId(), bob.getId());
+            temporaires.add(t);
+        }
+        tacheService.changerStatut(temporaires.get(0).getId(), Statut.EN_COURS);
+        System.out.println(temporaires.get(0).getTitre() + " passe EN_COURS");
+        essayer(temporaires.get(1).getTitre() + " EN_COURS",
+                () -> tacheService.changerStatut(temporaires.get(1).getId(), Statut.EN_COURS));
+
+        temporaires.forEach(t -> tacheService.supprimer(t.getId()));
     }
 
     /** Exécute une action qui doit être refusée et affiche le message d'erreur. */

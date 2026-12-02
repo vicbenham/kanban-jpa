@@ -105,6 +105,12 @@ class TacheRepositoryTest {
     }
 
     @Test
+    void countByAssigneIdAndStatutCompteLesTachesEnCoursDeLaPersonne() {
+        assertThat(taches.countByAssigneIdAndStatut(bob.getId(), Statut.EN_COURS)).isEqualTo(1);
+        assertThat(taches.countByAssigneIdAndStatut(alice.getId(), Statut.EN_COURS)).isZero();
+    }
+
+    @Test
     void compterParStatutGroupeParStatut() {
         assertThat(taches.compterParStatut()).containsExactlyInAnyOrder(
                 new NombreParStatut(Statut.A_FAIRE, 2L),

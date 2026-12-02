@@ -15,6 +15,8 @@ public interface TacheRepository extends JpaRepository<Tache, Long> {
     List<Tache> findByStatut(Statut statut);
     List<Tache> findByAssigneId(Long utilisateurId);
 
+    long countByAssigneIdAndStatut(Long utilisateurId, Statut statut);
+
     @Query("""
             select distinct t from Tache t
             left join t.assigne a
