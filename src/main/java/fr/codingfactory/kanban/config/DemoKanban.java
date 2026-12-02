@@ -79,6 +79,7 @@ public class DemoKanban implements CommandLineRunner {
         System.out.println("\n--- Recherche par titre et étiquette ---");
         tacheService.rechercher(null, null, null, "README", "DOC").forEach(System.out::println);
 
+        preparerDemoHistorique();
         System.out.println("\n--- Une transition interdite ---");
         Tache derniere = tacheService.lister().get(tacheService.lister().size() - 1);
         try {
@@ -87,6 +88,7 @@ public class DemoKanban implements CommandLineRunner {
             System.out.println("Refusé : " + e.getMessage());
         }
 
+        afficherHistoriques();
         demontrerModification();
 
         afficherProjets();
@@ -265,8 +267,43 @@ public class DemoKanban implements CommandLineRunner {
 
     private static final String TITRE_TACHE_MODIFIEE = "Écrire le README";
 
+    private void afficherHistoriques() {
+        System.out.println("\n--- Historique des changements de statut ---");
+        for (Tache tache : tacheService.lister()) {
+            System.out.println(tache);
+            var historique = tacheService.historique(tache.getId());
+            if (historique.isEmpty()) {
+                System.out.println("  Aucun changement de statut");
+            } else {
+                historique.forEach(changement -> System.out.println(
+                        "  " + changement.getDate() + " : "
+                                + changement.getAncienStatut() + " -> "
+                                + changement.getNouveauStatut()
+                ));
+            }
+        }
+    }
+
+    private void preparerDemoHistorique() {
+        Tache tacheDemo = tacheService.lister().stream()
+                .filter(tache -> tache.getTitre().equals(TITRE_HISTORIQUE_DEMO))
+                .findFirst()
+                .orElseGet(() -> tacheService.creer(
+                        TITRE_HISTORIQUE_DEMO, "Tâche dédiée à la démonstration de l'historique",
+                        Priorite.BASSE, null
+                ));
+
+        if (tacheService.historique(tacheDemo.getId()).isEmpty()) {
+            Statut prochainStatut = tacheDemo.getStatut() == Statut.EN_COURS
+                    ? Statut.EN_REVUE
+                    : Statut.EN_COURS;
+            tacheService.changerStatut(tacheDemo.getId(), prochainStatut);
+        }
+    }
+
     private static final Set<String> TITRES_PROJET_DEMO =
             Set.of("Maquetter l'écran d'accueil", "Écrire le README");
 
+    private static final String TITRE_HISTORIQUE_DEMO = "Démonstration de l'historique";
     private static final String TITRE_TEST_PERSISTANCE = "Maquetter l'écran d'accueil";
 }
