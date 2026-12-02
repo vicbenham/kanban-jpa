@@ -2,9 +2,11 @@ package fr.codingfactory.kanban.config;
 
 import fr.codingfactory.kanban.exception.KanbanException;
 import fr.codingfactory.kanban.model.Priorite;
+import fr.codingfactory.kanban.model.Projet;
 import fr.codingfactory.kanban.model.Statut;
 import fr.codingfactory.kanban.model.Tache;
 import fr.codingfactory.kanban.model.Utilisateur;
+import fr.codingfactory.kanban.service.ProjetService;
 import fr.codingfactory.kanban.service.Statistiques;
 import fr.codingfactory.kanban.service.TacheService;
 import fr.codingfactory.kanban.service.UtilisateurService;
@@ -12,6 +14,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.util.Set;
 
 /**
  * Scénario de démonstration, exécuté une fois après le démarrage.
@@ -22,10 +25,13 @@ public class DemoKanban implements CommandLineRunner {
 
     private final TacheService tacheService;
     private final UtilisateurService utilisateurService;
+    private final ProjetService projetService;
 
-    public DemoKanban(TacheService tacheService, UtilisateurService utilisateurService) {
+    public DemoKanban(TacheService tacheService, UtilisateurService utilisateurService,
+                      ProjetService projetService) {
         this.tacheService = tacheService;
         this.utilisateurService = utilisateurService;
+        this.projetService = projetService;
     }
 
     @Override
@@ -58,6 +64,8 @@ public class DemoKanban implements CommandLineRunner {
         } catch (KanbanException e) {
             System.out.println("Refusé : " + e.getMessage());
         }
+
+        afficherProjets();
 
         System.out.println("\n--- Statistiques ---");
         Statistiques stats = tacheService.statistiques();
@@ -100,6 +108,27 @@ public class DemoKanban implements CommandLineRunner {
                     }
                 }, () -> System.out.println("Tâche « " + TITRE_TEST_PERSISTANCE + " » introuvable"));
     }
+
+    /**
+     * Projets (US-5) : le projet de démo est créé une seule fois, puis relu
+     * aux lancements suivants. Les tâches sont lues par findByProjetId.
+     */
+    private void afficherProjets() {
+        System.out.println("\n--- Projets ---");
+        if (projetService.lister().isEmpty()) {
+            Projet site = projetService.creer("Site web");
+            tacheService.lister().stream()
+                    .filter(t -> TITRES_PROJET_DEMO.contains(t.getTitre()))
+                    .forEach(t -> projetService.ajouterTache(site.getId(), t.getId()));
+        }
+        for (Projet p : projetService.lister()) {
+            System.out.println(p);
+            projetService.taches(p.getId()).forEach(t -> System.out.println("  " + t));
+        }
+    }
+
+    private static final Set<String> TITRES_PROJET_DEMO =
+            Set.of("Maquetter l'écran d'accueil", "Écrire le README");
 
     private static final String TITRE_TEST_PERSISTANCE = "Maquetter l'écran d'accueil";
 }
