@@ -64,6 +64,12 @@ public class TacheService {
         taches.deleteById(id);
     }
 
+    public List<Tache> assigneesA(Long utilisateurId) {
+        utilisateurs.trouver(utilisateurId);
+        return taches.findByAssigneId(utilisateurId).stream().sorted().toList();
+    }
+
+
     public long compter() {
         return taches.count();
     }
