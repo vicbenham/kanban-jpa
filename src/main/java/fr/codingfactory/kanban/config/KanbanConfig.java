@@ -1,7 +1,6 @@
 package fr.codingfactory.kanban.config;
 
 import fr.codingfactory.kanban.model.Tache;
-import fr.codingfactory.kanban.model.Utilisateur;
 import fr.codingfactory.kanban.repository.InMemoryRepository;
 import fr.codingfactory.kanban.repository.Repository;
 import org.springframework.context.annotation.Bean;
@@ -20,11 +19,6 @@ public class KanbanConfig {
 
     @Bean
     public Repository<Tache, Long> tacheRepository() {
-        return new InMemoryRepository<>();
-    }
-
-    @Bean
-    public Repository<Utilisateur, Long> utilisateurRepository() {
         return new InMemoryRepository<>();
     }
 }
