@@ -40,7 +40,8 @@ Deux modes, choisis par la propriété `kanban.mode` (`application.properties`) 
 Dans IntelliJ : Run > Edit Configurations > Program arguments : `--kanban.mode=menu`.
 
 Le menu permet de lister, créer, faire avancer, assigner et rechercher des tâches
-(laisser un critère vide pour l'ignorer), puis de quitter avec `0`. Une erreur
+(laisser un critère vide pour l'ignorer), d'afficher les statistiques (option `6`,
+avec une date au choix pour les retards), puis de quitter avec `0`. Une erreur
 métier (transition interdite, id inconnu…) ou une saisie invalide affiche un
 message et le menu continue.
 
@@ -122,7 +123,7 @@ ajouter une valeur à l'enum ne décale pas les données existantes.
 | US-6 | Commentaires | bloc US-6 |
 | US-7 | Menu console | `--kanban.mode=menu` |
 | US-8 | Historique des changements de statut | bloc US-8 |
-| US-9 | Statistiques calculées par la base (JPQL + record) | bloc US-9 |
+| US-9 | Statistiques calculées par la base (JPQL + record) | bloc US-9, menu 6 |
 | US-10 | Limite de tâches en cours par personne (WIP) | bloc US-10 |
 | US-11 | Tri et pagination | bloc US-11 |
 | US-12 | PostgreSQL avec Docker | profil `postgres` |
@@ -190,8 +191,8 @@ Pour voir les requêtes : `mvn spring-boot:run -Dspring-boot.run.arguments=--spr
   `ORDER BY priorite` trierait par ordre alphabétique (`BASSE, CRITIQUE, HAUTE,
   MOYENNE`). Le tri par priorité reste fait en Java (`Tache.ORDRE_NATUREL`) dans
   `lister()`.
-- **Projets, commentaires et statistiques dans le menu** : ils sont montrés par la
-  démo, le menu se limite aux actions demandées par US-7.
+- **Projets et commentaires dans le menu** : ils sont montrés par la démo, le menu
+  se limite aux actions demandées par US-7, plus les statistiques.
 - **Tests des services** : seuls les repositories sont testés ; les règles des
   services (WIP, transitions) sont vérifiées par la démo.
 - **Migrations de schéma** (Flyway / Liquibase) : le schéma est créé par
