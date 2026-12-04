@@ -4,6 +4,7 @@ import fr.codingfactory.kanban.exception.KanbanException;
 import fr.codingfactory.kanban.model.Priorite;
 import fr.codingfactory.kanban.model.Statut;
 import fr.codingfactory.kanban.model.Tache;
+import fr.codingfactory.kanban.service.StatistiquesService;
 import fr.codingfactory.kanban.service.TacheService;
 import fr.codingfactory.kanban.service.UtilisateurService;
 import org.springframework.boot.CommandLineRunner;
@@ -32,13 +33,15 @@ public class MenuKanban implements CommandLineRunner {
 
     private final TacheService tacheService;
     private final UtilisateurService utilisateurService;
+    private final StatistiquesService statistiquesService;
     private final ConfigurableApplicationContext contexte;
     private Scanner clavier;
 
     public MenuKanban(TacheService tacheService, UtilisateurService utilisateurService,
-                      ConfigurableApplicationContext contexte) {
+                      StatistiquesService statistiquesService, ConfigurableApplicationContext contexte) {
         this.tacheService = tacheService;
         this.utilisateurService = utilisateurService;
+        this.statistiquesService = statistiquesService;
         this.contexte = contexte;
     }
 
@@ -69,6 +72,7 @@ public class MenuKanban implements CommandLineRunner {
                 3. Faire avancer une tâche
                 4. Assigner une tâche
                 5. Rechercher des tâches
+                6. Statistiques
                 0. Quitter""");
     }
 
@@ -80,6 +84,7 @@ public class MenuKanban implements CommandLineRunner {
             case "3" -> faireAvancer();
             case "4" -> assigner();
             case "5" -> rechercher();
+            case "6" -> afficherStatistiques();
             case "0" -> {
                 return false;
             }
@@ -126,6 +131,20 @@ public class MenuKanban implements CommandLineRunner {
         String mot = lireFacultatif("Mot du titre");
         String etiquette = lireFacultatif("Étiquette");
         afficher(tacheService.rechercher(statut, priorite, assigneId, mot, etiquette));
+    }
+
+    private void afficherStatistiques() {
+        System.out.println("Par statut : " + statistiquesService.nombreParStatut());
+        System.out.println("Avancement : " + Math.round(statistiquesService.tauxAvancement()) + " %");
+        System.out.println("Charge par personne (tâches non terminées) :");
+        statistiquesService.chargeParUtilisateur().forEach(c ->
+                System.out.println("  " + c.nom() + " : " + c.nombreTaches()));
+
+        LocalDate date = lireDate("Tâches en retard au (AAAA-MM-JJ, vide = aujourd'hui)");
+        LocalDate reference = date == null ? LocalDate.now() : date;
+        List<Tache> enRetard = statistiquesService.enRetard(reference);
+        System.out.println("En retard au " + reference + " : " + enRetard.size() + " tâche(s)");
+        enRetard.forEach(t -> System.out.println("  " + t + " échéance " + t.getEcheance()));
     }
 
     private static void afficher(List<Tache> taches) {
